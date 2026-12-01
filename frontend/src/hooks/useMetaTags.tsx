@@ -13,7 +13,7 @@ interface MetaTagsProps {
   noindex?: boolean;
 }
 
-const defaultDescription = 'The API for your Waifu content. Access thousands of categorized anime illustrations via our robust REST API or browse freely.';
+const defaultDescription = 'Waifu API is a free, open-source anime image REST API (waifu.im fork). Browse thousands of tagged waifu images and integrate via a simple HTTP API.';
 
 export function MetaTags({
   title,

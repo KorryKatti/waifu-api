@@ -1,6 +1,7 @@
 ﻿import { Link } from 'react-router-dom';
 import { ArrowRight, Book, Wifi, WifiOff, Image as ImageIcon, Tag as TagIcon, Users, Activity, Copy, Check, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import api from '../services/api';
 import { getEnv } from '../utils/env';
 import Skeleton from '../components/Skeleton';
@@ -67,13 +68,32 @@ const Home = () => {
     fetchStats();
   }, []);
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Waifu API',
+    url: 'https://waifu-api-eosin.vercel.app/',
+    description: 'Free, open-source anime image REST API (waifu.im community fork). Browse tagged waifu images and fetch via HTTP API.',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: 'https://waifu-api-eosin.vercel.app/gallery?search={search_term_string}',
+      'query-input': 'required name=search_term_string',
+    },
+  };
+
   return (
     <div className="container mx-auto p-3 md:p-4 max-w-5xl">
-      <MetaTags />
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      </Helmet>
+      <MetaTags
+        title="Waifu API — Free Anime Image REST API"
+        description="Waifu API is a free, open-source anime image REST API (waifu.im community fork). Browse tagged waifu images, search by tags/artists, and fetch images via a simple REST API."
+      />
 
       <div className="booru-panel mb-3">
         <div className="px-3 py-2 border-b border-border bg-secondary/30 flex items-center justify-between gap-2 flex-wrap">
-          <h1 className="text-xl font-bold">Waifu.im API</h1>
+          <h1 className="text-xl font-bold">Waifu API — Free Anime Image REST API</h1>
           <div className="inline-flex items-center gap-2 px-2 py-1 border border-border bg-card text-xs font-semibold">
             {isLoading ? (
               <><Skeleton className="w-3 h-3 rounded-full" /><Skeleton className="w-14 h-3" /></>
@@ -86,7 +106,7 @@ const Home = () => {
         </div>
         <div className="p-3 md:p-4 space-y-4">
           <p className="text-muted-foreground">
-            Browse and discover anime image posts, tags, artists, and collections. The REST API remains the core product.
+            Waifu API provides a free, open-source REST API for anime and waifu images. Browse thousands of tagged posts, filter by tags/artists/orientation, and fetch images in your apps, bots, or websites. This is a community-run fork of the original waifu.im project.
           </p>
 
           <div className="flex flex-wrap gap-2">

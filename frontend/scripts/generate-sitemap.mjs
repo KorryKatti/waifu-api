@@ -36,6 +36,8 @@ const STATIC_ROUTES = [
   { loc: '/gallery', priority: '0.9', changefreq: 'daily' },
   { loc: '/tags', priority: '0.6', changefreq: 'weekly' },
   { loc: '/artists', priority: '0.6', changefreq: 'weekly' },
+  { loc: '/instances', priority: '0.5', changefreq: 'weekly' },
+  { loc: '/router', priority: '0.5', changefreq: 'weekly' },
   { loc: '/contact', priority: '0.3', changefreq: 'yearly' },
   { loc: '/legal', priority: '0.2', changefreq: 'yearly' },
 ]
