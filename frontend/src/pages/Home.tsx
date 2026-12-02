@@ -68,15 +68,16 @@ const Home = () => {
     fetchStats();
   }, []);
 
+  const siteUrl = (getEnv('VITE_SITE_URL') || window.location.origin).replace(/\/+$/, '');
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Waifu API',
-    url: 'https://waifu-api-eosin.vercel.app/',
+    url: `${siteUrl}/`,
     description: 'Free, open-source anime image REST API (waifu.im community fork). Browse tagged waifu images and fetch via HTTP API.',
     potentialAction: {
       '@type': 'SearchAction',
-      target: 'https://waifu-api-eosin.vercel.app/gallery?search={search_term_string}',
+      target: `${siteUrl}/gallery?search={search_term_string}`,
       'query-input': 'required name=search_term_string',
     },
   };
@@ -87,7 +88,7 @@ const Home = () => {
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
       <MetaTags
-        title="Waifu API — Free Anime Image REST API"
+        fullTitle="Waifu API — Free Anime Image REST API"
         description="Waifu API is a free, open-source anime image REST API (waifu.im community fork). Browse tagged waifu images, search by tags/artists, and fetch images via a simple REST API."
       />
 

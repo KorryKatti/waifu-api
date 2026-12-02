@@ -3,8 +3,10 @@ import { getEnv } from '../utils/env';
 
 interface MetaTagsProps {
   title?: string;
+  fullTitle?: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   imageWidth?: number;
   imageHeight?: number;
   url?: string;
@@ -17,8 +19,10 @@ const defaultDescription = 'Waifu API is a free, open-source anime image REST AP
 
 export function MetaTags({
   title,
+  fullTitle,
   description,
   image,
+  imageAlt,
   imageWidth,
   imageHeight,
   url,
@@ -27,27 +31,30 @@ export function MetaTags({
   noindex = false,
 }: MetaTagsProps) {
   const appTitle = getEnv('VITE_APP_TITLE') || 'Waifu API';
-  const fullTitle = title ? `${title} - ${appTitle}` : appTitle;
+  const resolvedTitle = fullTitle ?? (title ? `${title} - ${appTitle}` : appTitle);
   const desc = description || defaultDescription;
-  const origin = window.location.origin;
+  const siteOrigin = (getEnv('VITE_SITE_URL') || window.location.origin).replace(/\/+$/, '');
   // Query params and the hash are per-visit state, not a separate page: never
   // let a filtered gallery define its own canonical URL.
-  const canonicalUrl = url || `${origin}${window.location.pathname}`;
-  const siteIcon = `${origin}/android-chrome-512x512.png`;
-  const ogImage = (image && !isNsfw) ? image : siteIcon;
-  const twitterCard = (image && !isNsfw) ? 'summary_large_image' : 'summary';
+  const canonicalUrl = url || `${siteOrigin}${window.location.pathname}`;
+  const siteIcon = `${siteOrigin}/android-chrome-512x512.png`;
+  const hasImage = !!(image && !isNsfw);
+  const ogImage = hasImage ? image : siteIcon;
+  const ogImageAlt = hasImage ? (imageAlt || resolvedTitle) : `${appTitle} icon`;
+  const twitterCard = hasImage ? 'summary_large_image' : 'summary';
 
   return (
     <Helmet>
-      <title>{fullTitle}</title>
+      <title>{resolvedTitle}</title>
       <meta name="description" content={desc} />
       <link rel="canonical" href={canonicalUrl} />
 
       {/* OpenGraph */}
       <meta property="og:site_name" content={appTitle} />
-      <meta property="og:title" content={fullTitle} />
+      <meta property="og:title" content={resolvedTitle} />
       <meta property="og:description" content={desc} />
       <meta property="og:image" content={ogImage} />
+      <meta property="og:image:alt" content={ogImageAlt} />
       {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
       {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
       <meta property="og:type" content={type} />
@@ -55,9 +62,10 @@ export function MetaTags({
 
       {/* Twitter */}
       <meta name="twitter:card" content={twitterCard} />
-      <meta name="twitter:title" content={fullTitle} />
+      <meta name="twitter:title" content={resolvedTitle} />
       <meta name="twitter:description" content={desc} />
       <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image:alt" content={ogImageAlt} />
 
       {noindex && <meta name="robots" content="noindex, nofollow" />}
       {isNsfw && <meta name="rating" content="adult" />}

@@ -89,7 +89,7 @@ const Layout = () => {
             </button>
 
             <Link to="/" className="flex items-center gap-2 min-w-0">
-              <img src="/favicon.png" alt="Logo" className="w-6 h-6 rounded-sm" />
+              <img src="/favicon.png" alt={`${appTitle} logo`} className="w-6 h-6 rounded-sm" />
               <span className="text-base font-bold tracking-tight truncate">{appTitle}</span>
             </Link>
 

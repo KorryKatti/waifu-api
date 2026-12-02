@@ -8,6 +8,7 @@ const NotFound = () => {
             <MetaTags
                 title="Page not found"
                 description="The page you were looking for does not exist or has moved."
+                noindex
             />
             <div className="relative mb-8">
                 <h1 className="text-9xl font-black text-primary/10 select-none">404</h1>

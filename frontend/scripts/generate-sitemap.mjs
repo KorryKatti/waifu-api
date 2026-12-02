@@ -21,12 +21,14 @@ const SITE_URL = stripTrailingSlash(
 const API_URL = stripTrailingSlash(
   process.env.SITEMAP_API_URL || process.env.VITE_API_URL || 'https://waifu-cdn.waifu-api.workers.dev',
 )
-const OUT_FILE = path.resolve(process.cwd(), 'dist', 'sitemap.xml')
+const DIST_DIR = path.resolve(process.cwd(), 'dist')
+const OUT_FILE = path.join(DIST_DIR, 'sitemap.xml')
 const STRICT = process.env.SITEMAP_STRICT === '1'
 
 const PAGE_SIZE = 500
 const MAX_ATTEMPTS = 3
 const TIMEOUT_MS = 30_000
+const MAX_URLS_PER_SITEMAP = 50_000
 
 // Static routes worth indexing. Gallery filter permutations (/gallery?tags=...) are
 // deliberately absent -- they are the same content under different URLs and want a
@@ -154,6 +156,47 @@ function renderSitemap(entries) {
   ].join('\n')
 }
 
+function renderSitemapIndex(sitemaps) {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...sitemaps.map((sitemap) => {
+      const parts = [`    <loc>${escapeXml(sitemap.loc)}</loc>`]
+      if (sitemap.lastmod) parts.push(`    <lastmod>${escapeXml(sitemap.lastmod)}</lastmod>`)
+      return `  <sitemap>\n${parts.join('\n')}\n  </sitemap>`
+    }),
+    '</sitemapindex>',
+    '',
+  ].join('\n')
+}
+
+function renderRobots(siteUrl) {
+  return [
+    '# Public browse surface only. Everything below is either auth-gated or admin-only',
+    '# and has nothing a crawler can index -- see frontend/src/App.tsx for the route table.',
+    '',
+    'User-agent: *',
+    'Disallow: /login',
+    'Disallow: /auth/',
+    'Disallow: /upload',
+    'Disallow: /albums',
+    'Disallow: /api-keys',
+    'Disallow: /review',
+    'Disallow: /reports',
+    'Disallow: /my-reports',
+    'Disallow: /users',
+    'Disallow: /stats',
+    'Disallow: /storage-diff',
+    'Disallow: /site-banner',
+    '',
+    'Allow: /',
+    '',
+    '# Generated at build time by scripts/generate-sitemap.mjs',
+    `Sitemap: ${siteUrl}/sitemap.xml`,
+    '',
+  ].join('\n')
+}
+
 async function main() {
   let images = []
   let degraded = false
@@ -185,13 +228,33 @@ async function main() {
     })),
   ]
 
-  await fs.mkdir(path.dirname(OUT_FILE), { recursive: true })
-  await fs.writeFile(OUT_FILE, renderSitemap(entries), 'utf8')
+  await fs.mkdir(DIST_DIR, { recursive: true })
 
-  console.log(
-    `[sitemap] wrote ${entries.length} URLs to ${path.relative(process.cwd(), OUT_FILE)} ` +
-      `(${images.length} image pages${degraded ? ', DEGRADED' : ''})`,
-  )
+  if (entries.length <= MAX_URLS_PER_SITEMAP) {
+    await fs.writeFile(OUT_FILE, renderSitemap(entries), 'utf8')
+    console.log(
+      `[sitemap] wrote ${entries.length} URLs to ${path.relative(process.cwd(), OUT_FILE)} ` +
+        `(${images.length} image pages${degraded ? ', DEGRADED' : ''})`,
+    )
+  } else {
+    const sitemaps = []
+    for (let i = 0; i < entries.length; i += MAX_URLS_PER_SITEMAP) {
+      const chunk = entries.slice(i, i + MAX_URLS_PER_SITEMAP)
+      const name = `sitemap-${sitemaps.length}.xml`
+      await fs.writeFile(path.join(DIST_DIR, name), renderSitemap(chunk), 'utf8')
+      const lastmod = chunk.map((entry) => entry.lastmod).filter(Boolean).sort().at(-1) ?? null
+      sitemaps.push({ loc: `${SITE_URL}/${name}`, lastmod })
+    }
+    await fs.writeFile(OUT_FILE, renderSitemapIndex(sitemaps), 'utf8')
+    console.log(
+      `[sitemap] wrote ${entries.length} URLs across ${sitemaps.length} sitemaps to ${path.relative(process.cwd(), OUT_FILE)} ` +
+        `(${images.length} image pages${degraded ? ', DEGRADED' : ''})`,
+    )
+  }
+
+  const robotsFile = path.join(DIST_DIR, 'robots.txt')
+  await fs.writeFile(robotsFile, renderRobots(SITE_URL), 'utf8')
+  console.log(`[sitemap] wrote ${path.relative(process.cwd(), robotsFile)}`)
 }
 
 main().catch((error) => {

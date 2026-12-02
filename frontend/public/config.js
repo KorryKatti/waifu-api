@@ -10,6 +10,7 @@
     VITE_STATUS_URL: "",
     VITE_GITHUB_URL: "",
     VITE_TOS_URL: "",
+    VITE_SITE_URL: "",
     VITE_IMG_TRANSFORM_ENABLED: "false",
     VITE_IMG_TRANSFORM_PATH: "",
     VITE_IMG_WIDTH_PARAM: "width",

@@ -18,9 +18,11 @@ import AlbumSelectionModal from '../components/modals/AlbumSelectionModal';
 import NsfwWarning from '../components/NsfwWarning';
 import MoreLikeThis from '../components/MoreLikeThis';
 import NotFound from './NotFound';
+import { Helmet } from 'react-helmet-async';
 import { MetaTags } from '../hooks/useMetaTags';
 import { isBot } from '../utils/bot';
 import { imgCard } from '../utils/cfImage';
+import { getEnv } from '../utils/env';
 
 const ImagePage = () => {
   const { id } = useParams<{ id: string }>();
@@ -159,12 +161,36 @@ const ImagePage = () => {
   const saucenaoUrl = `https://saucenao.com/search.php?db=999&url=${encodeURIComponent(saucenaoImageUrl)}`;
   const waifu2xUrl = `https://waifu2x.booru.pics/Home/fromlink?denoise=1&scale=2&url=${encodeURIComponent(image.url)}`;
 
+  const siteUrl = (getEnv('VITE_SITE_URL') || window.location.origin).replace(/\/+$/, '');
+  const imagePageUrl = `${siteUrl}/images/${image.id}`;
+  const imageJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ImageObject',
+    name: `Image #${image.id}`,
+    description: metaDescription,
+    contentUrl: image.url,
+    url: imagePageUrl,
+    width: image.width,
+    height: image.height,
+    uploadDate: image.uploadedAt,
+    thumbnailUrl: saucenaoImageUrl,
+    keywords: tagNames || undefined,
+    author: image.artists.length > 0
+      ? image.artists.map((artist) => ({ '@type': 'Person', name: artist.name }))
+      : undefined,
+    contentRating: image.isNsfw ? 'adult' : undefined,
+  };
+
   return (
     <div className="px-3 md:px-4 py-3">
+      <Helmet>
+        <script type="application/ld+json">{JSON.stringify(imageJsonLd)}</script>
+      </Helmet>
       <MetaTags
         title={`Image #${image.id}`}
         description={metaDescription}
         image={image.url}
+        imageAlt={metaDescription || `Image #${image.id}`}
         imageWidth={image.width}
         imageHeight={image.height}
         type="article"
