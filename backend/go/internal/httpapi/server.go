@@ -191,7 +191,7 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 			"forcePathStyle": s.cfg.S3.ForcePathStyle,
 		}
 		body["limits"] = map[string]any{
-			"uploadConcurrency": cap(s.uploadSem),
+			"uploadConcurrency":  cap(s.uploadSem),
 			"maxUploadSizeBytes": s.cfg.MaxUploadSizeBytes,
 		}
 		if s.cfg.DatabasePool.MaxConnections > 0 {
