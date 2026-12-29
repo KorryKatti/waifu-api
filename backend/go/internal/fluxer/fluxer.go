@@ -31,7 +31,7 @@ import (
 // Every endpoint is derived from the client's base URL rather than hard-coded,
 // so the whole client can be pointed at a stub in tests. With the default base
 // URL the resulting URLs are Fluxer's own, so nothing changes in production.
-const defaultBaseURL = "https://fluxer.app"
+const defaultBaseURL = "https://fluxer.com"
 
 // Config holds the Fluxer application credentials.
 type Config struct {
@@ -67,7 +67,7 @@ func (p *Profile) AvatarURL(size int) string {
 	if size <= 0 {
 		size = 128
 	}
-	return fmt.Sprintf("https://cdn.fluxer.app/avatars/%s/%s.png?size=%d",
+	return fmt.Sprintf("https://cdn.fluxer.com/avatars/%s/%s.png?size=%d",
 		p.ID, *p.Avatar, size)
 }
 
@@ -153,7 +153,7 @@ func (c *Client) ExchangeCode(ctx context.Context, code string) (string, error) 
 	form.Set("redirect_uri", c.config.RedirectURI)
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.baseURL+"/api/oauth2/token", strings.NewReader(form.Encode()))
+		c.baseURL+"/oauth2/token", strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", fmt.Errorf("build token request: %w", err)
 	}

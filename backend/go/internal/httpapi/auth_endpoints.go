@@ -133,7 +133,11 @@ func (s *Server) handleDiscordCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, expires, err := s.tokens.Issue(user.ID, user.Name, role, user.DiscordID, user.FluxerID)
+	fluxerID := ""
+	if user.FluxerID != nil {
+		fluxerID = *user.FluxerID
+	}
+	token, expires, err := s.tokens.Issue(user.ID, user.Name, role, user.DiscordID, fluxerID)
 	if err != nil {
 		s.logError(r, "issue token", err)
 		internalServerError(w, r)
@@ -280,7 +284,11 @@ func (s *Server) handleFluxerCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, expires, err := s.tokens.Issue(user.ID, user.Name, role, user.DiscordID, user.FluxerID)
+	fluxerID := ""
+	if user.FluxerID != nil {
+		fluxerID = *user.FluxerID
+	}
+	token, expires, err := s.tokens.Issue(user.ID, user.Name, role, user.DiscordID, fluxerID)
 	if err != nil {
 		s.logError(r, "issue token", err)
 		internalServerError(w, r)
