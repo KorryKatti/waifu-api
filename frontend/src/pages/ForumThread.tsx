@@ -1,10 +1,11 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MetaTags } from '../hooks/useMetaTags';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { ForumThreadDetail, VoteForumPostBody, CreateForumPostBody, Role } from '../types';
-import marked from 'marked';
+import { ForumThreadDetail, VoteForumPostBody, CreateForumPostBody, VoteForumPostResponse, Role } from '../types';
+
+declare const marked: any;
 
 const ForumThread = () => {
   const navigate = useNavigate();
@@ -78,22 +79,23 @@ const ForumThread = () => {
     }
   };
 
-  const handleVote = async (postId: number, vote: 1 | -1) => {
+  const handleVote = async (postId: number | string, vote: 1 | -1) => {
     if (!user) {
       navigate('/login', { state: { from: { pathname: `/forum/thread/${threadId}` } } });
       return;
     }
-    if (voting.has(postId)) return;
-    setVoting((prev) => new Set([...prev, postId]));
+    const numericId = typeof postId === 'string' ? parseInt(postId, 10) : postId;
+    if (voting.has(numericId)) return;
+    setVoting((prev) => new Set([...prev, numericId]));
     try {
       const body: VoteForumPostBody = { vote };
-      const resp = await api.post<VoteForumPostResponse>(`/forum/posts/${postId}/vote`, body);
+      const resp = await api.post<VoteForumPostResponse>(`/forum/posts/${numericId}/vote`, body);
       setDetail((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           posts: prev.posts.map((p) =>
-            p.id === postId ? { ...p, score: resp.data.score } : p
+            p.id === numericId ? { ...p, score: resp.data.score } : p
           ),
         };
       });
@@ -103,7 +105,7 @@ const ForumThread = () => {
     } finally {
       setVoting((prev) => {
         const next = new Set(prev);
-        next.delete(postId);
+        next.delete(numericId);
         return next;
       });
     }
@@ -205,14 +207,14 @@ const ForumThread = () => {
           ></div>
           <div className="flex items-center gap-4 mt-4 pt-4 border-t border-border text-xs text-muted-foreground">
             <button
-              onClick={() => handleVote(detail.thread.id, 1)}
+              onClick={() => handleVote(detail.thread.id as number, 1)}
               disabled={voting.has(detail.thread.id)}
               className="vote-btn text-muted-foreground hover:text-primary p-1.5 flex items-center gap-1"
             >
               ▲ <span className="ml-1">{detail.thread.isPinned ? '—' : ''}</span>
             </button>
             <button
-              onClick={() => handleVote(detail.thread.id, -1)}
+              onClick={() => handleVote(detail.thread.id as number, -1)}
               disabled={voting.has(detail.thread.id)}
               className="vote-btn text-muted-foreground hover:text-destructive p-1.5 flex items-center gap-1"
             >
@@ -291,7 +293,7 @@ const ForumThread = () => {
             </h3>
             <textarea
               id="reply-body"
-              rows="4"
+              rows={4}
               className="w-full border border-border rounded-lg p-3 text-sm focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-background"
               placeholder="Write your reply in Markdown..."
               value={replyContent}

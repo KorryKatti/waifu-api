@@ -2,7 +2,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { MetaTags } from '../hooks/useMetaTags';
 import api from '../services/api';
-import { ForumThread, ForumTag } from '../types';
+import { ForumTag, ForumThread, ForumThreadList } from '../types';
 
 const ForumTagThreads = () => {
   const navigate = useNavigate();
@@ -12,8 +12,7 @@ const ForumTagThreads = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(30);
-  const [total, setTotal] = useState(0);
+  const [pageSize] = useState(30);
   const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
@@ -31,7 +30,6 @@ const ForumTagThreads = () => {
       ]);
       setTag(tagResp.data);
       setThreads(threadsResp.data.threads);
-      setTotal(threadsResp.data.total);
       setTotalPages(threadsResp.data.totalPages);
       setLoading(false);
     } catch (err) {

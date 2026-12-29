@@ -327,6 +327,7 @@ export interface ForumThread {
   updatedAt: string;
   userId: number;
   userName: string;
+  userRole: Role;
 }
 
 /** Forum thread list response. */

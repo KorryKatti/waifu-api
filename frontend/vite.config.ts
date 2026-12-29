@@ -19,5 +19,15 @@ export default defineConfig({
         secure: false,
       }
     }
+  },
+  build: {
+    rollupOptions: {
+      external: ['marked', '@tensorflow/tfjs', 'nsfwjs'],
+      output: {
+        globals: {
+          marked: 'marked'
+        }
+      }
+    }
   }
 })
