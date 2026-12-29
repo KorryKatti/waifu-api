@@ -630,6 +630,65 @@ func (r *Repo) GetUserByDiscordID(ctx context.Context, discordID string) (models
 	return user, nil
 }
 
+// GetUserByFluxerID fetches a user by their Fluxer identifier.
+func (r *Repo) GetUserByFluxerID(ctx context.Context, fluxerID string) (models.User, error) {
+	var user models.User
+	err := r.db.QueryRow(ctx, `
+        SELECT "Id", "DiscordId", "FluxerId", "Name", "AvatarUrl", "Role",
+               "RequestCount", "JwtRequestCount", "ApiKeyRequestCount",
+               "IsBlacklisted", "BlacklistReason"
+        FROM "Users" WHERE "FluxerId" = $1`, fluxerID).
+		Scan(&user.ID, &user.DiscordID, &user.FluxerID, &user.Name, &user.AvatarURL, &user.Role,
+			&user.RequestCount, &user.JWTRequestCount, &user.APIKeyRequestCount,
+			&user.IsBlacklisted, &user.BlacklistReason)
+	if err != nil {
+		return models.User{}, err
+	}
+	return user, nil
+}
+
+// UpdateUserFluxerID sets the Fluxer ID on an existing user row (account linking).
+func (r *Repo) UpdateUserFluxerID(ctx context.Context, userID int64, fluxerID string) (models.User, error) {
+	var user models.User
+	err := r.db.QueryRow(ctx, `
+        UPDATE "Users" SET "FluxerId" = $2
+        WHERE "Id" = $1
+        RETURNING "Id", "DiscordId", "FluxerId", "Name", "AvatarUrl", "Role",
+                  "RequestCount", "JwtRequestCount", "ApiKeyRequestCount",
+                  "IsBlacklisted", "BlacklistReason"`, userID, fluxerID).
+		Scan(&user.ID, &user.DiscordID, &user.FluxerID, &user.Name, &user.AvatarURL, &user.Role,
+			&user.RequestCount, &user.JWTRequestCount, &user.APIKeyRequestCount,
+			&user.IsBlacklisted, &user.BlacklistReason)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return models.User{}, ErrNotFound
+		}
+		return models.User{}, fmt.Errorf("update user fluxer id: %w", err)
+	}
+	return user, nil
+}
+
+// UpdateUserDiscordID sets the Discord ID on an existing user row (account linking).
+func (r *Repo) UpdateUserDiscordID(ctx context.Context, userID int64, discordID string) (models.User, error) {
+	var user models.User
+	err := r.db.QueryRow(ctx, `
+        UPDATE "Users" SET "DiscordId" = $2
+        WHERE "Id" = $1
+        RETURNING "Id", "DiscordId", "FluxerId", "Name", "AvatarUrl", "Role",
+                  "RequestCount", "JwtRequestCount", "ApiKeyRequestCount",
+                  "IsBlacklisted", "BlacklistReason"`, userID, discordID).
+		Scan(&user.ID, &user.DiscordID, &user.FluxerID, &user.Name, &user.AvatarURL, &user.Role,
+			&user.RequestCount, &user.JWTRequestCount, &user.APIKeyRequestCount,
+			&user.IsBlacklisted, &user.BlacklistReason)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return models.User{}, ErrNotFound
+		}
+		return models.User{}, fmt.Errorf("update user discord id: %w", err)
+	}
+	return user, nil
+}
+
 // UpsertUserByDiscordID creates or refreshes a user on Discord login.
 //
 // The role is deliberately NOT overwritten. Promotion is an administrative

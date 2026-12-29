@@ -1,9 +1,12 @@
 package httpapi
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"waifuapi/internal/apierror"
 	"waifuapi/internal/auth"
@@ -21,6 +24,12 @@ func (s *Server) registerAuthRoutes(mux *http.ServeMux) {
 
 	mux.HandleFunc("POST "+base+"auth/discord", s.handleDiscordCallback)
 	mux.HandleFunc("POST "+base+"auth/fluxer", s.handleFluxerCallback)
+
+	// Account linking (auth required)
+	mux.HandleFunc("GET "+base+"auth/link/discord/url", s.handleGetDiscordLinkURL)
+	mux.HandleFunc("POST "+base+"auth/link/discord", s.handleLinkDiscord)
+	mux.HandleFunc("GET "+base+"auth/link/fluxer/url", s.handleGetFluxerLinkURL)
+	mux.HandleFunc("POST "+base+"auth/link/fluxer", s.handleLinkFluxer)
 
 	mux.HandleFunc("GET "+base+"users/me", s.handleGetMe)
 	mux.HandleFunc("GET "+base+"users/me/permissions", s.handleGetMyPermissions)
@@ -331,6 +340,191 @@ func (s *Server) writeFluxerError(w http.ResponseWriter, r *http.Request, operat
 		return
 	}
 	internalServerError(w, r)
+}
+
+// linkProviderRequest is the POST body for linking an account.
+type linkProviderRequest struct {
+	Code  string `json:"code"`
+	State string `json:"state"`
+}
+
+// linkProviderResponse is returned on successful linking.
+type linkProviderResponse struct {
+	Provider string `json:"provider"`
+	Status   string `json:"status"`
+}
+
+// handleGetDiscordLinkURL serves GET /auth/link/discord/url.
+//
+// Requires authentication. Returns the Discord authorisation URL with a state
+// nonce so the frontend can start the OAuth flow while the user is already
+// logged in, then complete the link on the callback page.
+func (s *Server) handleGetDiscordLinkURL(w http.ResponseWriter, r *http.Request) {
+	caller := s.requireAuth(w, r)
+	if caller == nil {
+		return
+	}
+	if s.discord == nil {
+		apierror.Internal("Discord login is not configured.").Write(w, r.URL.Path)
+		return
+	}
+
+	state := generateLinkState()
+	url := s.discord.AuthorizeURL(state)
+	writeJSON(w, http.StatusOK, map[string]string{
+		"url":  url,
+		"state": state,
+	})
+}
+
+// handleLinkDiscord serves POST /auth/link/discord.
+//
+// Requires authentication. Exchanges the Discord code, verifies the Fluxer/Discord
+// ID isn't already claimed by another user, and writes the Discord ID onto the
+// caller's existing row.
+func (s *Server) handleLinkDiscord(w http.ResponseWriter, r *http.Request) {
+	caller := s.requireAuth(w, r)
+	if caller == nil {
+		return
+	}
+	if s.discord == nil {
+		apierror.Internal("Discord login is not configured.").Write(w, r.URL.Path)
+		return
+	}
+
+	var body linkProviderRequest
+	if err := decodeJSONBody(r, &body); err != nil {
+		writeAPIError(w, r, err)
+		return
+	}
+	if strings.TrimSpace(body.Code) == "" {
+		writeAPIError(w, r, apierror.BadRequest("An authorization code is required."))
+		return
+	}
+
+	ctx := r.Context()
+
+	accessToken, err := s.discord.ExchangeCode(ctx, body.Code)
+	if err != nil {
+		s.writeDiscordError(w, r, "exchange code", err)
+		return
+	}
+
+	profile, err := s.discord.Profile(ctx, accessToken)
+	if err != nil {
+		s.writeDiscordError(w, r, "fetch profile", err)
+		return
+	}
+
+	// Reject if this Discord ID is already claimed by a different account.
+	existing, err := s.repo.GetUserByDiscordID(ctx, profile.ID)
+	if err == nil && existing.ID != caller.UserID {
+		writeAPIError(w, r, apierror.Conflict("This Discord account is already linked to another user."))
+		return
+	}
+
+	_, err = s.repo.UpdateUserDiscordID(ctx, caller.UserID, profile.ID)
+	if err != nil {
+		s.logError(r, "link discord", err)
+		internalServerError(w, r)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, linkProviderResponse{
+		Provider: "discord",
+		Status:   "linked",
+	})
+}
+
+// handleGetFluxerLinkURL serves GET /auth/link/fluxer/url.
+//
+// Requires authentication. Returns the Fluxer authorisation URL with a state nonce.
+func (s *Server) handleGetFluxerLinkURL(w http.ResponseWriter, r *http.Request) {
+	caller := s.requireAuth(w, r)
+	if caller == nil {
+		return
+	}
+	if s.fluxer == nil {
+		apierror.Internal("Fluxer login is not configured.").Write(w, r.URL.Path)
+		return
+	}
+
+	state := generateLinkState()
+	url := s.fluxer.AuthorizeURL(state)
+	writeJSON(w, http.StatusOK, map[string]string{
+		"url":  url,
+		"state": state,
+	})
+}
+
+// handleLinkFluxer serves POST /auth/link/fluxer.
+//
+// Requires authentication. Exchanges the Fluxer code, verifies the Fluxer ID
+// isn't already claimed by another account, and writes the Fluxer ID onto the
+// caller's existing row.
+func (s *Server) handleLinkFluxer(w http.ResponseWriter, r *http.Request) {
+	caller := s.requireAuth(w, r)
+	if caller == nil {
+		return
+	}
+	if s.fluxer == nil {
+		apierror.Internal("Fluxer login is not configured.").Write(w, r.URL.Path)
+		return
+	}
+
+	var body linkProviderRequest
+	if err := decodeJSONBody(r, &body); err != nil {
+		writeAPIError(w, r, err)
+		return
+	}
+	if strings.TrimSpace(body.Code) == "" {
+		writeAPIError(w, r, apierror.BadRequest("An authorization code is required."))
+		return
+	}
+
+	ctx := r.Context()
+
+	accessToken, err := s.fluxer.ExchangeCode(ctx, body.Code)
+	if err != nil {
+		s.writeFluxerError(w, r, "exchange code", err)
+		return
+	}
+
+	profile, err := s.fluxer.Profile(ctx, accessToken)
+	if err != nil {
+		s.writeFluxerError(w, r, "fetch profile", err)
+		return
+	}
+
+	// Reject if this Fluxer ID is already claimed by a different account.
+	existing, err := s.repo.GetUserByFluxerID(ctx, profile.ID)
+	if err == nil && existing.ID != caller.UserID {
+		writeAPIError(w, r, apierror.Conflict("This Fluxer account is already linked to another user."))
+		return
+	}
+
+	_, err = s.repo.UpdateUserFluxerID(ctx, caller.UserID, profile.ID)
+	if err != nil {
+		s.logError(r, "link fluxer", err)
+		internalServerError(w, r)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, linkProviderResponse{
+		Provider: "fluxer",
+		Status:   "linked",
+	})
+}
+
+// generateLinkState creates a random nonce for OAuth CSRF protection during
+// account linking.
+func generateLinkState() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		// Fall back to a timestamp-based value if rand fails (shouldn't happen).
+		return fmt.Sprintf("%d", time.Now().UnixNano())
+	}
+	return hex.EncodeToString(b)
 }
 
 // handleGetMe serves GET /users/me.

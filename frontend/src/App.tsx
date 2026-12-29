@@ -22,6 +22,9 @@ import SiteBannerSettings from './pages/SiteBannerSettings';
 import NotFound from './pages/NotFound';
 import Instances from './pages/Instances';
 import CallbackFluxer from './pages/CallbackFluxer';
+import CallbackFluxerLink from './pages/CallbackFluxerLink';
+import CallbackDiscordLink from './pages/CallbackDiscordLink';
+import ConnectedAccounts from './pages/ConnectedAccounts';
 import Router from './pages/Router';
 import Legal from './pages/Legal';
 
@@ -54,6 +57,9 @@ function App() {
                 <Route path="legal" element={<Legal />} />
                 <Route path="auth/callback" element={<Callback />} />
                 <Route path="auth/callback/fluxer" element={<CallbackFluxer />} />
+                <Route path="auth/callback/fluxer/link" element={<CallbackFluxerLink />} />
+                <Route path="auth/callback/discord/link" element={<CallbackDiscordLink />} />
+                <Route path="settings/connected-accounts" element={<ConnectedAccounts />} />
                 <Route path="*" element={<NotFound />} />
             </Route>
         </Routes>

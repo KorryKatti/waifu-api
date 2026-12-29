@@ -65,9 +65,9 @@ func (p *Profile) AvatarURL(size int) string {
 		return ""
 	}
 	if size <= 0 {
-		size = 128
+		size = 240
 	}
-	return fmt.Sprintf("https://cdn.fluxer.com/avatars/%s/%s.png?size=%d",
+	return fmt.Sprintf("https://fluxerusercontent.com/avatars/%s/%s.webp?size=%d",
 		p.ID, *p.Avatar, size)
 }
 
