@@ -153,7 +153,7 @@ func (c *Client) ExchangeCode(ctx context.Context, code string) (string, error) 
 	form.Set("redirect_uri", c.config.RedirectURI)
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.baseURL+"/oauth2/token", strings.NewReader(form.Encode()))
+		c.baseURL+"/api/oauth2/token", strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", fmt.Errorf("build token request: %w", err)
 	}
