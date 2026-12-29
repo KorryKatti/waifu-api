@@ -307,3 +307,75 @@ export interface BannerSettings {
 export interface UserPermissions {
   canManageBanner: boolean;
 }
+
+/** Forum tag wire shape. */
+export interface ForumTag {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  position: number;
+}
+
+/** Forum thread wire shape (list view). */
+export interface ForumThread {
+  id: number;
+  title: string;
+  isLocked: boolean;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+  userId: number;
+  userName: string;
+}
+
+/** Forum thread list response. */
+export interface ForumThreadList {
+  tag: ForumTag;
+  threads: ForumThread[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+/** Forum post wire shape. */
+export interface ForumPost {
+  id: number;
+  content: string;
+  createdAt: string;
+  score: number;
+  userId: number;
+  userName: string;
+  userRole: Role;
+}
+
+/** Forum thread detail response. */
+export interface ForumThreadDetail {
+  thread: ForumThread;
+  posts: ForumPost[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+/** Body for creating a thread. */
+export interface CreateForumThreadBody {
+  title: string;
+}
+
+/** Body for creating a post. */
+export interface CreateForumPostBody {
+  content: string;
+}
+
+/** Body for voting on a post. */
+export interface VoteForumPostBody {
+  vote: 1 | -1;
+}
+
+/** Vote response. */
+export interface VoteForumPostResponse {
+  score: number;
+}

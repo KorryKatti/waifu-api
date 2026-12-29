@@ -21,6 +21,7 @@ import (
 	"waifuapi/internal/auth"
 	"waifuapi/internal/config"
 	"waifuapi/internal/discord"
+	"waifuapi/internal/fluxer"
 	"waifuapi/internal/httpapi"
 	"waifuapi/internal/repo"
 	"waifuapi/internal/storage"
@@ -209,8 +210,17 @@ func newHarnessWithConfig(t *testing.T, mutate func(*config.Config)) *harness {
 		RedirectURI:  "http://localhost/auth/callback",
 	}, "http://127.0.0.1:1")
 
+	// A Fluxer client pointed at an unreachable host. Same reasoning as Discord.
+	fluxerClient := fluxer.NewClient(fluxer.Config{
+		ClientID:     "test-client",
+		ClientSecret: "test-secret",
+		RedirectURI:  "http://localhost/auth/callback/fluxer",
+	}, "http://127.0.0.1:1")
+
+	rateLimiter := httpapi.NewRateLimiter()
+
 	prober := newFakeProber(nil)
-	api := httpapi.NewServer(cfg, db, data, log, files, discordClient, tokens, nil, prober)
+	api := httpapi.NewServer(cfg, db, data, log, files, discordClient, fluxerClient, tokens, nil, prober, rateLimiter)
 
 	mux := http.NewServeMux()
 	api.Register(mux)

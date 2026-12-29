@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Sun, Moon, Menu, X, LogOut, Upload as UploadIcon,
   Home, Image as ImageIcon, Tag as TagIcon, ChevronDown,
-  User as UserIcon, Library, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, Book, Mail, Activity, HardDrive, Github, FileText, GitPullRequest, Megaphone, Server, Route as RouteIcon, Link as LinkIcon
+  User as UserIcon, Library, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, Book, Mail, Activity, HardDrive, Github, FileText, GitPullRequest, Megaphone, Server, Route as RouteIcon, Link as LinkIcon, MessageSquare
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -197,6 +197,7 @@ const Layout = () => {
           {statusUrl && <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="booru-link inline-flex items-center gap-1"><Activity size={12} /> Status</a>}
           <Link to="/instances" className="booru-link inline-flex items-center gap-1"><Server size={12} /> Instances</Link>
           <Link to="/router" className="booru-link inline-flex items-center gap-1"><RouteIcon size={12} /> Router</Link>
+          <Link to="/forum" className="booru-link inline-flex items-center gap-1"><MessageSquare size={12} /> Forum</Link>
           <Link to="/legal" className="booru-link inline-flex items-center gap-1"><FileText size={12} /> Legal</Link>
           {showContact && <Link to="/contact" className="booru-link inline-flex items-center gap-1"><Mail size={12} /> Contact</Link>}
           {tosUrl && <a href={tosUrl} target="_blank" rel="noopener noreferrer" className="booru-link inline-flex items-center gap-1"><FileText size={12} /> Terms</a>}
@@ -231,6 +232,7 @@ const Layout = () => {
               {statusUrl && <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><Activity size={16} /> Status</a>}
               <Link to="/instances" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><Server size={16} /> Instances</Link>
               <Link to="/router" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><RouteIcon size={16} /> Router</Link>
+              <Link to="/forum" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><MessageSquare size={16} /> Forum</Link>
               <Link to="/legal" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><FileText size={16} /> Legal</Link>
               {showContact && <Link to="/contact" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><Mail size={16} /> Contact</Link>}
               {tosUrl && <a href={tosUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-2 rounded hover:bg-secondary/60"><FileText size={16} /> Terms of Service</a>}

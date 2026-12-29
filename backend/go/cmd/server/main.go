@@ -191,7 +191,10 @@ func run() error {
 	// for no reason.
 	prober := instances.NewHTTPProber()
 
-	server := httpapi.NewServer(cfg, db, data, log, files, discordClient, fluxerClient, tokens, purger, prober)
+	// Per-user rate limiter for forum write actions.
+	rateLimiter := httpapi.NewRateLimiter()
+
+	server := httpapi.NewServer(cfg, db, data, log, files, discordClient, fluxerClient, tokens, purger, prober, rateLimiter)
 
 	mux := http.NewServeMux()
 	server.Register(mux)

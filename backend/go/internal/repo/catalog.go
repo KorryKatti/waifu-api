@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -939,4 +940,221 @@ func (r *Repo) GetArtistsByIDsMap(ctx context.Context, ids []int64) (map[int64]m
 		out[artist.ID] = artist
 	}
 	return out, rows.Err()
+}
+
+// GetUsersByIDsMap loads several users at once, keyed by id.
+func (r *Repo) GetUsersByIDsMap(ctx context.Context, ids []int64) (map[int64]models.User, error) {
+	out := map[int64]models.User{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+
+	rows, err := r.db.Query(ctx, `
+        SELECT "Id", "DiscordId", "FluxerId", "Name", "AvatarUrl", "Role",
+               "RequestCount", "JwtRequestCount", "ApiKeyRequestCount",
+               "IsBlacklisted", "BlacklistReason"
+        FROM "Users" WHERE "Id" = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("get users by id: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var u models.User
+		if err := rows.Scan(&u.ID, &u.DiscordID, &u.FluxerID, &u.Name, &u.AvatarURL, &u.Role,
+			&u.RequestCount, &u.JWTRequestCount, &u.APIKeyRequestCount,
+			&u.IsBlacklisted, &u.BlacklistReason); err != nil {
+			return nil, err
+		}
+		out[u.ID] = u
+	}
+	return out, rows.Err()
+}
+
+// ---------------------------------------------------------------------------
+// Forum
+// ---------------------------------------------------------------------------
+
+// GetForumTags returns all tags ordered by position then name.
+func (r *Repo) GetForumTags(ctx context.Context) ([]models.ForumTag, error) {
+	rows, err := r.db.Query(ctx, `
+        SELECT "Id", "Name", "Slug", "Description", "Position", "CreatedAt"
+        FROM "ForumTags"
+        ORDER BY "Position" ASC, "Name" ASC`)
+	if err != nil {
+		return nil, fmt.Errorf("get forum tags: %w", err)
+	}
+	defer rows.Close()
+
+	var tags []models.ForumTag
+	for rows.Next() {
+		var t models.ForumTag
+		if err := rows.Scan(&t.ID, &t.Name, &t.Slug, &t.Description, &t.Position, &t.CreatedAt); err != nil {
+			return nil, err
+		}
+		tags = append(tags, t)
+	}
+	return tags, rows.Err()
+}
+
+// GetForumTagBySlug returns a tag by its slug.
+func (r *Repo) GetForumTagBySlug(ctx context.Context, slug string) (models.ForumTag, error) {
+	var t models.ForumTag
+	err := r.db.QueryRow(ctx, `
+        SELECT "Id", "Name", "Slug", "Description", "Position", "CreatedAt"
+        FROM "ForumTags" WHERE "Slug" = $1`, slug).
+		Scan(&t.ID, &t.Name, &t.Slug, &t.Description, &t.Position, &t.CreatedAt)
+	if err != nil {
+		return models.ForumTag{}, fmt.Errorf("get forum tag by slug: %w", err)
+	}
+	return t, nil
+}
+
+// GetForumThreadsByTag returns threads for a tag, paginated, pinned first.
+func (r *Repo) GetForumThreadsByTag(ctx context.Context, tagID int64, page, pageSize int) ([]models.ForumThread, int64, error) {
+	var total int64
+	err := r.db.QueryRow(ctx, `
+        SELECT COUNT(*) FROM "ForumThreads" WHERE "TagId" = $1`, tagID).
+		Scan(&total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count forum threads: %w", err)
+	}
+
+	offset := (page - 1) * pageSize
+	rows, err := r.db.Query(ctx, `
+        SELECT "Id", "TagId", "UserId", "Title", "IsLocked", "IsPinned", "CreatedAt", "UpdatedAt"
+        FROM "ForumThreads"
+        WHERE "TagId" = $1
+        ORDER BY "IsPinned" DESC, "UpdatedAt" DESC
+        LIMIT $2 OFFSET $3`, tagID, pageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get forum threads by tag: %w", err)
+	}
+	defer rows.Close()
+
+	var threads []models.ForumThread
+	for rows.Next() {
+		var t models.ForumThread
+		if err := rows.Scan(&t.ID, &t.TagID, &t.UserID, &t.Title, &t.IsLocked, &t.IsPinned, &t.CreatedAt, &t.UpdatedAt); err != nil {
+			return nil, 0, err
+		}
+		threads = append(threads, t)
+	}
+	return threads, total, rows.Err()
+}
+
+// GetForumThreadByID returns a thread by its ID.
+func (r *Repo) GetForumThreadByID(ctx context.Context, threadID int64) (models.ForumThread, error) {
+	var t models.ForumThread
+	err := r.db.QueryRow(ctx, `
+        SELECT "Id", "TagId", "UserId", "Title", "IsLocked", "IsPinned", "CreatedAt", "UpdatedAt"
+        FROM "ForumThreads" WHERE "Id" = $1`, threadID).
+		Scan(&t.ID, &t.TagID, &t.UserID, &t.Title, &t.IsLocked, &t.IsPinned, &t.CreatedAt, &t.UpdatedAt)
+	if err != nil {
+		return models.ForumThread{}, fmt.Errorf("get forum thread by id: %w", err)
+	}
+	return t, nil
+}
+
+// GetForumPostsByThread returns posts for a thread, paginated, oldest first.
+func (r *Repo) GetForumPostsByThread(ctx context.Context, threadID int64, page, pageSize int) ([]models.ForumPost, int64, error) {
+	var total int64
+	err := r.db.QueryRow(ctx, `
+        SELECT COUNT(*) FROM "ForumPosts" WHERE "ThreadId" = $1`, threadID).
+		Scan(&total)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count forum posts: %w", err)
+	}
+
+	offset := (page - 1) * pageSize
+	rows, err := r.db.Query(ctx, `
+        SELECT "Id", "ThreadId", "UserId", "Content", "CreatedAt", "Score"
+        FROM "ForumPosts"
+        WHERE "ThreadId" = $1
+        ORDER BY "CreatedAt" ASC
+        LIMIT $2 OFFSET $3`, threadID, pageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get forum posts by thread: %w", err)
+	}
+	defer rows.Close()
+
+	var posts []models.ForumPost
+	for rows.Next() {
+		var p models.ForumPost
+		if err := rows.Scan(&p.ID, &p.ThreadID, &p.UserID, &p.Content, &p.CreatedAt, &p.Score); err != nil {
+			return nil, 0, err
+		}
+		posts = append(posts, p)
+	}
+	return posts, total, rows.Err()
+}
+
+// CreateForumThread creates a new thread in a tag.
+func (r *Repo) CreateForumThread(ctx context.Context, tagID, userID int64, title string) (models.ForumThread, error) {
+	var t models.ForumThread
+	err := r.db.QueryRow(ctx, `
+        INSERT INTO "ForumThreads" ("TagId", "UserId", "Title", "IsLocked", "IsPinned", "CreatedAt", "UpdatedAt")
+        VALUES ($1, $2, $3, false, false, $4, $4)
+        RETURNING "Id", "TagId", "UserId", "Title", "IsLocked", "IsPinned", "CreatedAt", "UpdatedAt"`,
+		tagID, userID, title, time.Now()).
+		Scan(&t.ID, &t.TagID, &t.UserID, &t.Title, &t.IsLocked, &t.IsPinned, &t.CreatedAt, &t.UpdatedAt)
+	if err != nil {
+		return models.ForumThread{}, fmt.Errorf("create forum thread: %w", err)
+	}
+	return t, nil
+}
+
+// CreateForumPost creates a new post in a thread.
+func (r *Repo) CreateForumPost(ctx context.Context, threadID, userID int64, content string) (models.ForumPost, error) {
+	var p models.ForumPost
+	err := r.db.QueryRow(ctx, `
+        INSERT INTO "ForumPosts" ("ThreadId", "UserId", "Content", "CreatedAt", "Score")
+        VALUES ($1, $2, $3, $4, 0)
+        RETURNING "Id", "ThreadId", "UserId", "Content", "CreatedAt", "Score"`,
+		threadID, userID, content, time.Now()).
+		Scan(&p.ID, &p.ThreadID, &p.UserID, &p.Content, &p.CreatedAt, &p.Score)
+	if err != nil {
+		return models.ForumPost{}, fmt.Errorf("create forum post: %w", err)
+	}
+	return p, nil
+}
+
+// VoteOnForumPost records or updates a user's vote on a post and returns the new score.
+func (r *Repo) VoteOnForumPost(ctx context.Context, postID, userID int64, vote int) (int, error) {
+	// vote must be 1 or -1
+	if vote != 1 && vote != -1 {
+		return 0, fmt.Errorf("invalid vote value %d", vote)
+	}
+
+	// Upsert the vote, then recompute the score.
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("begin vote transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	_, err = tx.Exec(ctx, `
+        INSERT INTO "ForumPostVotes" ("PostId", "UserId", "Vote", "CreatedAt")
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT ("PostId", "UserId") DO UPDATE SET "Vote" = $3, "CreatedAt" = $4`,
+		postID, userID, vote, time.Now())
+	if err != nil {
+		return 0, fmt.Errorf("upsert forum vote: %w", err)
+	}
+
+	var score int
+	err = tx.QueryRow(ctx, `
+        UPDATE "ForumPosts" SET "Score" = (
+            SELECT COALESCE(SUM("Vote"), 0) FROM "ForumPostVotes" WHERE "PostId" = $1
+        )
+        WHERE "Id" = $1
+        RETURNING "Score"`, postID).Scan(&score)
+	if err != nil {
+		return 0, fmt.Errorf("update forum post score: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("commit vote transaction: %w", err)
+	}
+	return score, nil
 }

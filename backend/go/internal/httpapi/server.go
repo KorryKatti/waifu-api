@@ -46,6 +46,7 @@ type Server struct {
 	tokens  *auth.TokenIssuer
 	purger  *cdncache.Purger
 	prober  instances.Prober
+	rateLimiter *RateLimiter
 
 	// uploadSem bounds concurrent upload processing (decode/convert/dedupe/store)
 	// so a weak single instance fails fast instead of exhausting memory/CPU.
@@ -60,7 +61,7 @@ type Server struct {
 // to replace it with one that never leaves the process.
 func NewServer(cfg *config.Config, db *store.DB, data *repo.Repo, log Logger, files storage.Store,
 	discordClient *discord.Client, fluxerClient *fluxer.Client, tokens *auth.TokenIssuer,
-	purger *cdncache.Purger, prober instances.Prober) *Server {
+	purger *cdncache.Purger, prober instances.Prober, rateLimiter *RateLimiter) *Server {
 	return &Server{
 		cfg:       cfg,
 		db:        db,
@@ -73,6 +74,7 @@ func NewServer(cfg *config.Config, db *store.DB, data *repo.Repo, log Logger, fi
 		tokens:    tokens,
 		purger:    purger,
 		prober:    prober,
+		rateLimiter: rateLimiter,
 		uploadSem: make(chan struct{}, max(1, cfg.UploadConcurrency)),
 	}
 }
@@ -136,6 +138,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	s.registerBannerRoutes(mux)
 	s.registerStatsRoutes(mux)
 	s.registerInstanceRoutes(mux)
+	s.registerForumRoutes(mux)
 }
 
 // handleHealthz reports liveness plus the runtime numbers an operator wants

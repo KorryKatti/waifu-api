@@ -25,6 +25,10 @@ import CallbackFluxer from './pages/CallbackFluxer';
 import CallbackFluxerLink from './pages/CallbackFluxerLink';
 import CallbackDiscordLink from './pages/CallbackDiscordLink';
 import ConnectedAccounts from './pages/ConnectedAccounts';
+import ForumTags from './pages/ForumTags';
+import ForumTagThreads from './pages/ForumTagThreads';
+import ForumThread from './pages/ForumThread';
+import ForumNewThread from './pages/ForumNewThread';
 import Router from './pages/Router';
 import Legal from './pages/Legal';
 
@@ -55,6 +59,10 @@ function App() {
                 <Route path="instances" element={<Instances />} />
                 <Route path="router" element={<Router />} />
                 <Route path="legal" element={<Legal />} />
+                <Route path="forum" element={<ForumTags />} />
+                <Route path="forum/t/:slug" element={<ForumTagThreads />} />
+                <Route path="forum/t/:slug/new" element={<ForumNewThread />} />
+                <Route path="forum/thread/:id" element={<ForumThread />} />
                 <Route path="auth/callback" element={<Callback />} />
                 <Route path="auth/callback/fluxer" element={<CallbackFluxer />} />
                 <Route path="auth/callback/fluxer/link" element={<CallbackFluxerLink />} />

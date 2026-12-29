@@ -568,3 +568,61 @@ type Report struct {
 	ReviewerNote *string
 	CreatedAt    time.Time
 }
+
+// ForumTag is a row of the ForumTags table.
+type ForumTag struct {
+	ID          int64
+	Name        string
+	Slug        string
+	Description string
+	Position    int
+	CreatedAt   time.Time
+}
+
+// ForumThread is a row of the ForumThreads table.
+type ForumThread struct {
+	ID          int64
+	TagID       int64
+	UserID      int64
+	Title       string
+	IsLocked    bool
+	IsPinned    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// ForumPost is a row of the ForumPosts table.
+type ForumPost struct {
+	ID        int64
+	ThreadID  int64
+	UserID    int64
+	Content   string
+	CreatedAt time.Time
+	Score     int
+}
+
+// ForumPostVote is a row of the ForumPostVotes table.
+type ForumPostVote struct {
+	PostID    int64
+	UserID    int64
+	Vote      int // 1 = up, -1 = down
+	CreatedAt time.Time
+}
+
+// ForumThreadWithPosts is a thread plus its posts and the poster info.
+type ForumThreadWithPosts struct {
+	Thread ForumThread
+	Posts  []ForumPostWithUser
+}
+
+// ForumPostWithUser is a post plus the user who wrote it.
+type ForumPostWithUser struct {
+	ForumPost
+	User User
+}
+
+// ForumTagWithThreads is a tag plus its threads.
+type ForumTagWithThreads struct {
+	Tag     ForumTag
+	Threads []ForumThread
+}
