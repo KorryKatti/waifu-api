@@ -4,8 +4,10 @@
 -- and InstanceIndex). The column is nullable because not every user logs in with
 -- Fluxer, and existing Discord-only users have NULL here.
 --
--- A unique partial index ensures two users cannot claim the same Fluxer ID,
--- while allowing many NULLs (users without Fluxer linked).
+-- DiscordId stays NOT NULL. Fluxer-only users get an empty string '' for DiscordId
+-- (there is no UNIQUE constraint on DiscordId, so multiple empty values are fine).
+-- A full unique index on FluxerId (not partial) is required for the
+-- ON CONFLICT ("FluxerId") upsert in UpsertUserByFluxerID.
 ALTER TABLE "Users" ADD COLUMN "FluxerId" text NULL;
 
-CREATE UNIQUE INDEX "IX_Users_FluxerId" ON "Users" ("FluxerId") WHERE "FluxerId" IS NOT NULL;
+CREATE UNIQUE INDEX "IX_Users_FluxerId" ON "Users" ("FluxerId");

@@ -685,9 +685,9 @@ func (r *Repo) UpsertUserByFluxerID(ctx context.Context, fluxerID, name string, 
 
 	err := r.db.QueryRow(ctx, `
         INSERT INTO "Users"
-            ("FluxerId", "Name", "AvatarUrl", "Role",
+            ("DiscordId", "FluxerId", "Name", "AvatarUrl", "Role",
              "IsBlacklisted", "RequestCount", "JwtRequestCount", "ApiKeyRequestCount")
-        VALUES ($1, $2, $3, 0, false, 0, 0, 0)
+        VALUES ('', $1, $2, $3, 0, false, 0, 0, 0)
         ON CONFLICT ("FluxerId") DO UPDATE
             SET "Name" = EXCLUDED."Name",
                 "AvatarUrl" = EXCLUDED."AvatarUrl"
