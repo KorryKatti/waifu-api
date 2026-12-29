@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   Sun, Moon, Menu, X, LogOut, Upload as UploadIcon,
   Home, Image as ImageIcon, Tag as TagIcon, ChevronDown,
-  User as UserIcon, Library, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, Book, Mail, Activity, HardDrive, Github, FileText, GitPullRequest, Megaphone, Server, Route as RouteIcon
+  User as UserIcon, Library, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, Book, Mail, Activity, HardDrive, Github, FileText, GitPullRequest, Megaphone, Server, Route as RouteIcon, Link as LinkIcon
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -146,6 +146,7 @@ const Layout = () => {
                   <Link to="/upload"><DropdownItem icon={<UploadIcon size={16} />}>Upload Image</DropdownItem></Link>
                   <Link to="/albums"><DropdownItem icon={<Library size={16} />}>My Albums</DropdownItem></Link>
                   <Link to="/api-keys"><DropdownItem icon={<Key size={16} />}>API Keys</DropdownItem></Link>
+                  <Link to="/settings/connected-accounts"><DropdownItem icon={<LinkIcon size={16} />}>Connected Accounts</DropdownItem></Link>
                   {!isModOrAdmin && (
                     <>
                       <Link to="/review"><DropdownItem icon={<GitPullRequest size={16} />}>My Submissions{navBadge}</DropdownItem></Link>
