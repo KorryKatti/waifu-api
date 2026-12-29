@@ -8,7 +8,7 @@ import { getEnv } from '../utils/env';
 const ConnectedAccounts = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [linkedProviders, setLinkedProviders] = useState<string[]>([]);
   const [fluxerConfigured, setFluxerConfigured] = useState(false);
   const [discordConfigured, setDiscordConfigured] = useState(false);
@@ -70,8 +70,14 @@ const ConnectedAccounts = () => {
     }
   };
 
+  // Don't redirect while auth is still resolving — a logged-in user whose token
+  // is still being validated would otherwise be kicked to login unnecessarily.
+  if (isLoading) {
+    return null;
+  }
+
   if (!user) {
-    navigate('/login');
+    navigate('/login', { state: { from: { pathname: '/settings/connected-accounts' } } });
     return null;
   }
 
